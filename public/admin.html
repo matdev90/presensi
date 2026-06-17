@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a237e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Absensi RS">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+  <title>Loading...</title>
+  <link id="favicon" rel="icon" type="image/png" href="data:,">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0a0e27;
+      color: #fff;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 800px; margin: 0 auto; padding-top: 30px; }
+    h1 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .subtitle { font-size: 13px; color: rgba(255,255,255,0.4); margin-bottom: 24px; }
+    .section {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.6);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 12px; color: rgba(255,255,255,0.5); margin-bottom: 5px; }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px 14px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      color: #fff;
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus { border-color: #4f8cff; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .btn {
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      border: none;
+      transition: all 0.25s;
+    }
+    .btn-primary { background: linear-gradient(135deg, #4f8cff, #6c63ff); color: #fff; }
+    .btn-primary:hover { box-shadow: 0 6px 24px rgba(79,140,255,0.35); }
+    .btn-sm { padding: 6px 14px; font-size: 12px; }
+    .btn-danger { background: rgba(255,71,87,0.2); color: #ff6b7a; border: 1px solid rgba(255,71,87,0.25); }
+    .btn-danger:hover { background: rgba(255,71,87,0.3); }
+    .btn-secondary { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.1); }
+    .btn-secondary:hover { background: rgba(255,255,255,0.12); }
+    .btn:disabled { opacity: 0.5; pointer-events: none; }
+
+    .table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .table th { text-align: left; padding: 8px 10px; color: rgba(255,255,255,0.4); font-weight: 500; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .table td { padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .table tr:hover td { background: rgba(255,255,255,0.02); }
+    .actions { display: flex; gap: 6px; }
+
+    .toast {
+      position: fixed; top: 20px; right: 20px; z-index: 100;
+      padding: 14px 20px; border-radius: 12px; font-size: 14px;
+      backdrop-filter: blur(16px); transition: all 0.4s cubic-bezier(0.16,1,0.3,1);
+      opacity: 0; transform: translateY(-20px); pointer-events: none;
+      max-width: 360px;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { background: rgba(72,198,239,0.12); border: 1px solid rgba(72,198,239,0.3); color: #48c6ef; }
+    .toast.error { background: rgba(255,71,87,0.12); border: 1px solid rgba(255,71,87,0.3); color: #ff6b7a; }
+
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: rgba(255,255,255,0.4); text-decoration: none; font-size: 13px;
+      margin-bottom: 16px; transition: color 0.2s;
+    }
+    .back-link:hover { color: rgba(255,255,255,0.7); }
+
+    .file-upload {
+      position: relative; display: flex; align-items: center; gap: 12px;
+    }
+    .file-upload input[type=file] { display: none; }
+    .logo-preview {
+      width: 80px; height: 80px; border-radius: 14px; object-fit: cover;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    }
+    @media (max-width: 480px) { .form-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="container">
+    <a href="/dashboard" class="back-link">&larr; Kembali ke Dashboard</a>
+
+    <div class="header" style="display:flex;align-items:center;gap:14px;margin-bottom:20px;">
+      <div class="avatar" id="avatar" style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#4f8cff,#6c63ff);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;flex-shrink:0;">?</div>
+      <div>
+        <h1 style="font-size:18px;margin-bottom:2px;" id="dispName">-</h1>
+        <p class="subtitle" style="margin-bottom:0;" id="dispSub">-</p>
+      </div>
+    </div>
+
+    <h1 style="font-size:20px;margin-bottom:4px;">Konfigurasi Aplikasi</h1>
+    <p class="subtitle" style="margin-bottom:24px;">Atur lokasi absensi, logo, dan pengaturan lainnya</p>
+
+    <div class="section">
+      <div class="section-title">📍 Lokasi Absensi</div>
+      <form id="lokasiForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nama Lokasi</label>
+            <input type="text" id="lokasiNama" placeholder="Mis: Pintu Utama RS" required>
+          </div>
+          <div class="form-group">
+            <label>Radius (meter)</label>
+            <input type="number" id="lokasiRadius" value="100" min="10" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Latitude</label>
+            <input type="text" id="lokasiLat" placeholder="-8.5833" required>
+          </div>
+          <div class="form-group">
+            <label>Longitude</label>
+            <input type="text" id="lokasiLon" placeholder="116.1167" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Tambah Lokasi</button>
+      </form>
+      <div style="margin-top:16px;">
+        <table class="table">
+          <thead><tr><th>Nama</th><th>Latitude</th><th>Longitude</th><th>Radius</th><th>Aksi</th></tr></thead>
+          <tbody id="lokasiList"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">🖼️ Logo Aplikasi</div>
+      <div class="file-upload">
+        <img id="logoPreview" class="logo-preview" alt="Logo saat ini">
+        <div>
+          <button class="btn btn-secondary" onclick="document.getElementById('logoFile').click()">Pilih File</button>
+          <button id="btnUploadLogo" class="btn btn-primary" style="display:none;">Simpan Logo</button>
+          <input type="file" id="logoFile" accept="image/png,image/jpeg,image/jpg">
+          <div style="font-size:12px; color:rgba(255,255,255,0.3); margin-top:6px;">Format: PNG/JPG, maks 2MB</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">🏥 Profil Rumah Sakit</div>
+      <form id="instansiForm">
+        <div class="form-group">
+          <label>Nama Instansi</label>
+          <input type="text" id="insNama" required>
+        </div>
+        <div class="form-group">
+          <label>Alamat</label>
+          <input type="text" id="insAlamat">
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Kabupaten</label><input type="text" id="insKab"></div>
+          <div class="form-group"><label>Propinsi</label><input type="text" id="insProp"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Kontak</label><input type="text" id="insKontak"></div>
+          <div class="form-group"><label>Email</label><input type="email" id="insEmail"></div>
+        </div>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const toast = document.getElementById('toast');
+    function showToast(msg, type) {
+      toast.textContent = msg;
+      toast.className = 'toast ' + type + ' show';
+      setTimeout(() => toast.classList.remove('show'), 4000);
+    }
+
+    function getToken() { return localStorage.getItem('token'); }
+
+    function authHeaders() { return { 'Authorization': 'Bearer ' + getToken() }; }
+
+    let userData = null;
+
+    async function loadUser() {
+      try {
+        const res = await fetch('/api/auth/me', { headers: authHeaders() });
+        if (!res.ok) throw new Error('unauthorized');
+        const data = await res.json();
+        userData = data.user;
+        document.getElementById('dispName').textContent = userData.nama;
+        document.getElementById('dispSub').textContent = (userData.nik || '-') + '  ·  ' + (userData.jabatan || '-');
+        fetch('/api/instansi').then(r => r.json()).then(d => {
+          if (d.data && d.data.nama_instansi) document.title = d.data.nama_instansi + ' - Admin';
+        }).catch(() => {});
+        fetch('/api/logo').then(r => { if (r.ok) r.blob().then(b => { document.getElementById('favicon').href = URL.createObjectURL(b); }); }).catch(() => {});
+
+        const avatar = document.getElementById('avatar');
+        avatar.textContent = (userData.nama || '?')[0].toUpperCase();
+
+        const fotoRes = await fetch('/api/auth/photo', { headers: authHeaders() });
+        if (fotoRes.ok) {
+          const blob = await fotoRes.blob();
+          const url = URL.createObjectURL(blob);
+          avatar.textContent = '';
+          avatar.style.background = 'none';
+          avatar.style.padding = '0';
+          avatar.innerHTML = '<img src="' + url + '" style="width:48px;height:48px;border-radius:50%;object-fit:cover;">';
+        }
+
+        if (userData.role !== 'admin' && !(userData.jabatan || '').toLowerCase().includes('admin') && !(userData.jabatan || '').toLowerCase().includes('direksi')) {
+          window.location.href = '/dashboard';
+        }
+      } catch (_) { localStorage.removeItem('token'); window.location.href = '/'; }
+    }
+
+    async function loadLokasi() {
+      try {
+        const res = await fetch('/api/lokasi', { headers: authHeaders() });
+        const data = await res.json();
+        const tbody = document.getElementById('lokasiList');
+        tbody.innerHTML = (data.data || []).map(l => `
+          <tr>
+            <td>${l.nama}</td>
+            <td>${l.latitude}</td>
+            <td>${l.longitude}</td>
+            <td>${l.radius_m} m</td>
+            <td class="actions">
+              <button class="btn btn-sm btn-danger" onclick="hapusLokasi(${l.id})">Hapus</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (_) { showToast('Gagal memuat lokasi', 'error'); }
+    }
+
+    async function hapusLokasi(id) {
+      if (!confirm('Hapus lokasi ini?')) return;
+      try {
+        const res = await fetch('/api/lokasi/' + id, { method: 'DELETE', headers: authHeaders() });
+        if (!res.ok) throw new Error();
+        showToast('Lokasi berhasil dihapus', 'success');
+        loadLokasi();
+      } catch (_) { showToast('Gagal menghapus lokasi', 'error'); }
+    }
+
+    document.getElementById('lokasiForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type=submit]');
+      btn.disabled = true; btn.textContent = 'Menyimpan...';
+      try {
+        const res = await fetch('/api/lokasi', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
+          body: JSON.stringify({
+            nama: document.getElementById('lokasiNama').value,
+            latitude: document.getElementById('lokasiLat').value,
+            longitude: document.getElementById('lokasiLon').value,
+            radius_m: parseInt(document.getElementById('lokasiRadius').value),
+          }),
+        });
+        if (!res.ok) throw new Error();
+        showToast('Lokasi berhasil ditambahkan', 'success');
+        document.getElementById('lokasiForm').reset();
+        document.getElementById('lokasiRadius').value = 100;
+        loadLokasi();
+      } catch (_) { showToast('Gagal menambah lokasi', 'error'); }
+      finally { btn.disabled = false; btn.textContent = 'Tambah Lokasi'; }
+    });
+
+    let selectedLogo = null;
+    document.getElementById('logoFile').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) { showToast('File terlalu besar (maks 2MB)', 'error'); return; }
+      selectedLogo = file;
+      document.getElementById('btnUploadLogo').style.display = 'inline-block';
+      const reader = new FileReader();
+      reader.onload = (ev) => document.getElementById('logoPreview').src = ev.target.result;
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('btnUploadLogo').addEventListener('click', async () => {
+      if (!selectedLogo) return;
+      const btn = document.getElementById('btnUploadLogo');
+      btn.disabled = true; btn.textContent = 'Mengupload...';
+      try {
+        const fd = new FormData();
+        fd.append('logo', selectedLogo);
+        const res = await fetch('/api/logo', { method: 'POST', headers: authHeaders(), body: fd });
+        if (!res.ok) throw new Error();
+        showToast('Logo berhasil diperbarui', 'success');
+        document.getElementById('btnUploadLogo').style.display = 'none';
+        selectedLogo = null;
+        document.getElementById('logoFile').value = '';
+      } catch (_) { showToast('Gagal upload logo', 'error'); }
+      finally { btn.disabled = false; btn.textContent = 'Simpan Logo'; }
+    });
+
+    async function loadInstansi() {
+      try {
+        const res = await fetch('/api/instansi');
+        const data = await res.json();
+        if (data.data) {
+          document.getElementById('insNama').value = data.data.nama_instansi || '';
+          document.getElementById('insAlamat').value = data.data.alamat_instansi || '';
+          document.getElementById('insKab').value = data.data.kabupaten || '';
+          document.getElementById('insProp').value = data.data.propinsi || '';
+          document.getElementById('insKontak').value = data.data.kontak || '';
+          document.getElementById('insEmail').value = data.data.email || '';
+        }
+      } catch (_) {}
+    }
+
+    document.getElementById('instansiForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type=submit]');
+      btn.disabled = true; btn.textContent = 'Menyimpan...';
+      try {
+        const res = await fetch('/api/lokasi', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
+          body: JSON.stringify({ test: true }),
+        });
+      } catch (_) {}
+      showToast('Fitur simpan profil menyusul', 'success');
+      btn.disabled = false; btn.textContent = 'Simpan';
+    });
+
+    async function loadLogoPreview() {
+      try {
+        const res = await fetch('/api/logo');
+        if (res.ok) {
+          const blob = await res.blob();
+          document.getElementById('logoPreview').src = URL.createObjectURL(blob);
+        }
+      } catch (_) {}
+    }
+
+    loadUser().then(() => { loadLokasi(); loadInstansi(); loadLogoPreview(); });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+    }
+  </script>
+</body>
+</html>

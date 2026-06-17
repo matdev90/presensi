@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a237e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Absensi RS">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+  <title>Memuat...</title>
+  <link id="favicon" rel="icon" type="image/png" href="data:,">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0a0e27;
+      color: #fff;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 640px; margin: 0 auto; padding-top: 40px; }
+    .card {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+      padding: 32px;
+    }
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(72, 198, 239, 0.12);
+      border: 1px solid rgba(72, 198, 239, 0.3);
+      border-radius: 14px;
+      padding: 16px 24px;
+      backdrop-filter: blur(16px);
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(-20px);
+      transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      max-width: 380px;
+      pointer-events: none;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .toast-title { font-weight: 600; font-size: 15px; color: #48c6ef; }
+    .toast-body { font-size: 13px; color: rgba(255,255,255,0.7); margin-top: 4px; }
+    .toast.error { border-color: rgba(255,71,87,0.3); background: rgba(255,71,87,0.08); }
+    .toast.error .toast-title { color: #ff6b7a; }
+
+    .header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+    .avatar {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: linear-gradient(135deg, #4f8cff, #6c63ff);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 700; flex-shrink: 0;
+    }
+    .header-info h2 { font-size: 18px; font-weight: 600; }
+    .header-info .sub { font-size: 13px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 6px;
+    }
+    .badge-admin { background: rgba(79,140,255,0.15); color: #4f8cff; }
+    .badge-karyawan { background: rgba(108,99,255,0.15); color: #a8a0ff; }
+    .badge-direksi { background: rgba(72,198,239,0.15); color: #48c6ef; }
+
+    .shift-card {
+      background: rgba(255,255,255,0.04);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .shift-card .label { font-size: 12px; color: rgba(255,255,255,0.35); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+    .shift-card .row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; }
+    .shift-card .row .val { font-weight: 600; }
+    .shift-card .row .key { color: rgba(255,255,255,0.5); }
+    .no-shift { text-align: center; padding: 20px; color: rgba(255,255,255,0.4); font-size: 14px; }
+
+    .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+    .menu-item {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s;
+      text-decoration: none;
+      color: #fff;
+    }
+    .menu-item:hover { background: rgba(255,255,255,0.08); transform: translateY(-1px); }
+    .menu-item .icon { font-size: 24px; margin-bottom: 6px; }
+    .menu-item .name { font-size: 13px; font-weight: 500; }
+    .menu-item .desc { font-size: 11px; color: rgba(255,255,255,0.35); margin-top: 2px; }
+    .logout-btn {
+      display: block;
+      width: 100%;
+      margin-top: 20px;
+      padding: 12px;
+      background: rgba(255,71,87,0.1);
+      border: 1px solid rgba(255,71,87,0.2);
+      border-radius: 12px;
+      color: #ff6b7a;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .logout-btn:hover { background: rgba(255,71,87,0.2); }
+    @media (max-width: 480px) { .menu-grid { grid-template-columns: 1fr; } }
+    @keyframes loaderSpin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast">
+    <div class="toast-title" id="toastTitle">Selamat Datang</div>
+    <div class="toast-body" id="toastBody"></div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div class="header">
+        <div class="avatar" id="avatar">?</div>
+        <div class="header-info">
+          <h2 id="dispName">-</h2>
+          <div class="sub" id="dispSub">-</div>
+          <div class="badge" id="dispBadge">-</div>
+        </div>
+      </div>
+
+      <div id="shiftContainer" class="shift-card">
+        <div class="label">Shift Hari Ini</div>
+        <div id="shiftContent" class="no-shift">Memuat...</div>
+      </div>
+
+      <div class="shift-card" id="absenCard" style="display:none;">
+        <div class="label" id="absenLabel">Absensi</div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+          <div id="photoFrame" style="width:200px;height:160px;border-radius:14px;border:2px dashed rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;overflow:hidden;background:rgba(255,255,255,0.03);">
+            <span id="framePlaceholder" style="font-size:12px;color:rgba(255,255,255,0.25);">Foto presensi</span>
+            <video id="videoCam" autoplay playsinline style="width:100%;height:100%;object-fit:cover;display:none;"></video>
+            <canvas id="camCanvas" style="display:none;"></canvas>
+            <img id="capturedImg" style="width:100%;height:100%;object-fit:cover;display:none;">
+          </div>
+          <button id="btnAbsen" disabled style="width:100%;padding:14px;border-radius:14px;border:none;background:linear-gradient(135deg,#4f8cff,#6c63ff);color:#fff;font-size:16px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;opacity:0.4;transition:all 0.3s;">
+            Memuat...
+          </button>
+        </div>
+      </div>
+
+      <div class="menu-grid" id="menuGrid">
+        <div class="menu-item" id="btnCekShift">
+          <div class="icon">📋</div>
+          <div class="name">Cek Shift</div>
+          <div class="desc">Jadwal hari ini</div>
+        </div>
+        <div class="menu-item" id="btnRiwayat">
+          <div class="icon">📅</div>
+          <div class="name">Riwayat</div>
+          <div class="desc">Presensi bulan ini</div>
+        </div>
+        <div class="menu-item" id="btnCuti">
+          <div class="icon">📝</div>
+          <div class="name">Izin / Cuti</div>
+          <div class="desc">Ajukan &amp; riwayat</div>
+        </div>
+        <div class="menu-item" id="btnGantiFoto">
+          <div class="icon">📸</div>
+          <div class="name">Ganti Foto</div>
+          <div class="desc">Perbarui foto profil</div>
+        </div>
+        <div class="menu-item" id="btnGantiPassword">
+          <div class="icon">🔑</div>
+          <div class="name">Ganti Password</div>
+          <div class="desc">Ubah kata sandi</div>
+        </div>
+        <div class="menu-item" id="btnLogout">
+          <div class="icon">🚪</div>
+          <div class="name">Logout</div>
+          <div class="desc">Keluar aplikasi</div>
+        </div>
+      </div>
+
+      <div id="adminSection" style="display:none;">
+        <hr style="border-color:rgba(255,255,255,0.06); margin:20px 0;">
+        <h3 style="font-size:14px; color:rgba(255,255,255,0.4); margin-bottom:12px; letter-spacing:1px; text-transform:uppercase;">Panel Admin</h3>
+        <div class="menu-grid" style="grid-template-columns:1fr 1fr;">
+          <a href="/admin" class="menu-item" style="background:rgba(79,140,255,0.08);border-color:rgba(79,140,255,0.15);">
+            <div class="icon">⚙️</div>
+            <div class="name">Konfigurasi</div>
+            <div class="desc">Lokasi, Logo &amp; Pengaturan</div>
+          </a>
+          <a href="/api/attendance/rekap" class="menu-item" target="_blank">
+            <div class="icon">📊</div>
+            <div class="name">Rekap</div>
+            <div class="desc">Rekapitulasi hari ini</div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showToast(title, body, isError) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastTitle').textContent = title;
+      document.getElementById('toastBody').textContent = body;
+      t.className = 'toast' + (isError ? ' error' : '');
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 5000);
+    }
+
+    async function init() {
+      const token = localStorage.getItem('token');
+      if (!token) { window.location.href = '/'; return; }
+      let user;
+      try {
+        const res = await fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + token } });
+        if (!res.ok) throw new Error('unauthorized');
+        const data = await res.json();
+        user = data.user;
+      } catch (_) { localStorage.removeItem('token'); window.location.href = '/'; return; }
+
+      const initial = (user.nama || '?')[0].toUpperCase();
+      document.getElementById('avatar').textContent = initial;
+
+      async function loadFoto() {
+        const token = localStorage.getItem('token');
+        const fotoRes = await fetch('/api/auth/photo', { headers: { 'Authorization': 'Bearer ' + token } });
+        if (fotoRes.ok) {
+          const blob = await fotoRes.blob();
+          const url = URL.createObjectURL(blob);
+          const avatar = document.getElementById('avatar');
+          avatar.textContent = '';
+          avatar.style.background = 'none';
+          avatar.style.padding = '0';
+          avatar.innerHTML = '<img src="' + url + '" style="width:56px;height:56px;border-radius:50%;object-fit:cover;">';
+        }
+      }
+      loadFoto();
+      document.getElementById('dispName').textContent = user.nama;
+      document.getElementById('dispSub').textContent = (user.nik || '-') + '  ·  ' + (user.unit || '-');
+
+      const jabatan = user.jabatan || 'Karyawan';
+      const role = jabatan.toLowerCase();
+      let badgeClass = 'badge-karyawan';
+      if (role.includes('direktur') || role.includes('direksi')) badgeClass = 'badge-direksi';
+      else if (role.includes('admin') || role.includes('hrd')) badgeClass = 'badge-admin';
+      const badge = document.getElementById('dispBadge');
+      badge.className = 'badge ' + badgeClass;
+      badge.textContent = jabatan;
+
+      if (role.includes('admin') || role.includes('direksi') || role.includes('direktur') || role.includes('hrd') || user.role === 'admin') {
+        document.getElementById('adminSection').style.display = 'block';
+      }
+
+      fetch('/api/instansi').then(r => r.json()).then(d => {
+        if (d.data && d.data.nama_instansi) document.title = d.data.nama_instansi + ' - ' + user.nama;
+      }).catch(() => {});
+      fetch('/api/logo').then(r => { if (r.ok) r.blob().then(b => { document.getElementById('favicon').href = URL.createObjectURL(b); }); }).catch(() => {});
+
+      showToast('Selamat Datang, ' + user.nama.split(' ')[0] + '!', 'Login berhasil sebagai ' + (user.jabatan || 'Karyawan'));
+
+      try {
+        const shiftRes = await fetch('/api/attendance/shift', { headers: { 'Authorization': 'Bearer ' + token } });
+        const shiftData = await shiftRes.json();
+        const sc = document.getElementById('shiftContent');
+        if (shiftData.shift) {
+          sc.className = '';
+          sc.innerHTML = [
+            '<div class="row"><span class="key">Shift</span><span class="val">' + (shiftData.shift.nama_shift || '-') + '</span></div>',
+            '<div class="row"><span class="key">Jam Masuk</span><span class="val">' + (shiftData.shift.jam_masuk || '-') + '</span></div>',
+            '<div class="row"><span class="key">Jam Pulang</span><span class="val">' + (shiftData.shift.jam_pulang || '-') + '</span></div>',
+            '<div class="row"><span class="key">Toleransi</span><span class="val">' + (shiftData.shift.toleransi_keterlambatan || '0') + ' menit</span></div>',
+          ].join('');
+        } else {
+          sc.className = 'no-shift';
+          sc.textContent = 'Anda tidak punya shift hari ini';
+          showToast('Tidak Ada Shift', 'Anda tidak punya shift hari ini', true);
+        }
+      } catch (_) {
+        document.getElementById('shiftContent').textContent = 'Gagal memuat shift';
+      }
+
+      loadAbsenStatus();
+    }
+
+    let absenState = {
+      stream: null,
+      isClockedIn: false,
+      shiftEnd: null,
+      absenDone: false,
+    };
+
+    async function loadAbsenStatus() {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+      try {
+        const res = await fetch('/api/attendance/status', { headers: { 'Authorization': 'Bearer ' + token } });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.shift) {
+          document.getElementById('absenCard').style.display = 'none';
+          return;
+        }
+        document.getElementById('absenCard').style.display = 'block';
+        absenState.isClockedIn = data.clocked_in;
+        absenState.shiftEnd = data.shift.jam_pulang;
+        absenState.absenDone = data.clocked_in && !data.can_clock_out;
+
+        const btn = document.getElementById('btnAbsen');
+        if (absenState.absenDone) {
+          btn.textContent = 'Sudah Absen Hari Ini ✓';
+          btn.style.opacity = '0.4';
+          btn.disabled = true;
+          return;
+        }
+        if (data.clocked_in) {
+          btn.textContent = 'Absen Pulang (' + data.shift.jam_pulang + ')';
+          btn.style.opacity = data.can_clock_out ? '1' : '0.4';
+          btn.disabled = !data.can_clock_out;
+          if (data.can_clock_out) {
+            btn.style.background = 'linear-gradient(135deg,#ff6b81,#ff4757)';
+          }
+        } else {
+          btn.textContent = 'Absen Masuk (' + data.shift.jam_masuk + ')';
+          btn.style.opacity = '1';
+          btn.style.background = 'linear-gradient(135deg,#4f8cff,#6c63ff)';
+          btn.disabled = false;
+          absenState.isClockedIn = false;
+          document.getElementById('absenLabel').textContent = 'Absensi Masuk';
+        }
+      } catch (_) {}
+    }
+
+    async function doAbsen() {
+      const btn = document.getElementById('btnAbsen');
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = 'Membuka kamera...';
+
+      const video = document.getElementById('videoCam');
+      const canvas = document.getElementById('camCanvas');
+      const img = document.getElementById('capturedImg');
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: 640, height: 480 }, audio: false });
+        video.srcObject = stream;
+        video.style.display = 'block';
+        document.getElementById('framePlaceholder').style.display = 'none';
+        await video.play();
+      } catch (_) {
+        showToast('Gagal', 'Tidak dapat mengakses kamera', true);
+        btn.textContent = 'Coba Lagi'; btn.disabled = false;
+        return;
+      }
+
+      btn.textContent = 'Mengambil gambar...';
+      await new Promise(r => setTimeout(r, 1500));
+
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      stream.getTracks().forEach(t => t.stop());
+      video.style.display = 'none';
+
+      const photoBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.8));
+      const url = URL.createObjectURL(photoBlob);
+      img.src = url;
+      img.style.display = 'block';
+
+      btn.textContent = 'Menyimpan...';
+      const isPulang = absenState.isClockedIn;
+      const endpoint = isPulang ? '/api/attendance/clock-out' : '/api/attendance/clock-in';
+      const label = isPulang ? 'Pulang' : 'Masuk';
+      const fd = new FormData();
+      fd.append('photo', photoBlob, 'absen.jpeg');
+
+      if (!isPulang) {
+        try {
+          const pos = await new Promise((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 5000 });
+          });
+          fd.append('latitude', pos.coords.latitude);
+          fd.append('longitude', pos.coords.longitude);
+        } catch (_) {}
+      }
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+          body: fd,
+        });
+        const data = await res.json();
+        if (res.ok) {
+          btn.textContent = 'Absen ' + label + ' Berhasil ✓';
+          btn.style.opacity = '0.5';
+          showToast('Berhasil', 'Presensi ' + label + ' berhasil');
+          absenState.absenDone = true;
+          setTimeout(() => location.reload(), 2000);
+        } else {
+          showToast('Gagal', data.message || 'Gagal absen', true);
+          btn.disabled = false;
+          btn.textContent = isPulang ? 'Absen Pulang' : 'Absen Masuk';
+        }
+      } catch (_) {
+        showToast('Gagal', 'Tidak dapat terhubung ke server', true);
+        btn.disabled = false;
+        btn.textContent = isPulang ? 'Absen Pulang' : 'Absen Masuk';
+      }
+    }
+
+    document.getElementById('btnAbsen').addEventListener('click', doAbsen);
+
+    function createRingLoader(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return null;
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      const rings = [];
+      for (let i = 0; i < 6; i++) {
+        const radius = 1 + i * 0.4;
+        const tube = 0.02 + (6 - i) * 0.005;
+        const geo = new THREE.TorusGeometry(radius, tube, 32, 60);
+        const col = new THREE.Color().setHSL(0.55 + i * 0.04, 0.8, 0.5);
+        const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.15 + (6 - i) * 0.05, wireframe: i % 2 === 0 });
+        const mesh = new THREE.Mesh(geo, mat);
+        const angle = (i / 6) * Math.PI * 2;
+        mesh.rotation.x = Math.PI / 2 + Math.sin(angle) * 0.4;
+        mesh.rotation.y = angle;
+        mesh.userData = { spinX: 0.003 + i * 0.002, spinY: 0.005 + i * 0.001, spinZ: 0.001 * (i % 2 === 0 ? 1 : -1) };
+        scene.add(mesh);
+        rings.push(mesh);
+      }
+
+      const dotRingGeo = new THREE.BufferGeometry();
+      const dotCount = 120;
+      const dotPos = new Float32Array(dotCount * 3);
+      for (let i = 0; i < dotCount; i++) {
+        const a = (i / dotCount) * Math.PI * 2;
+        dotPos[i*3] = Math.cos(a) * 2.8;
+        dotPos[i*3+1] = Math.sin(a) * 2.8;
+        dotPos[i*3+2] = 0;
+      }
+      dotRingGeo.setAttribute('position', new THREE.BufferAttribute(dotPos, 3));
+      const dotRing = new THREE.Points(dotRingGeo, new THREE.PointsMaterial({ size: 0.04, color: 0x4f8cff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending }));
+      scene.add(dotRing);
+
+      const pCount = 400;
+      const pGeo = new THREE.BufferGeometry();
+      const pPos = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const r = 0.5 + Math.random() * 3;
+        pPos[i*3] = r * Math.sin(phi) * Math.cos(theta);
+        pPos[i*3+1] = r * Math.cos(phi) * 0.4;
+        pPos[i*3+2] = r * Math.sin(phi) * Math.sin(theta);
+      }
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.015, color: 0x48c6ef, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending }));
+      scene.add(particles);
+
+      const progGeo = new THREE.TorusGeometry(1.8, 0.025, 16, 80, Math.PI * 0.33);
+      const progRing = new THREE.Mesh(progGeo, new THREE.MeshBasicMaterial({ color: 0x4f8cff, transparent: true, opacity: 0.6 }));
+      progRing.rotation.x = Math.PI / 2;
+      scene.add(progRing);
+
+      camera.position.z = 4;
+      let aid;
+      function animate() {
+        const t = performance.now() * 0.001;
+        rings.forEach((ring, i) => {
+          ring.rotation.x += ring.userData.spinX;
+          ring.rotation.y += ring.userData.spinY;
+          ring.rotation.z += ring.userData.spinZ;
+          ring.scale.setScalar(1 + Math.sin(t * 0.3 + i) * 0.03);
+        });
+        dotRing.rotation.z = t * 0.15;
+        dotRing.rotation.x = Math.sin(t * 0.05) * 0.1;
+        particles.rotation.y = t * 0.005;
+        progRing.rotation.z = t * 0.2;
+        renderer.render(scene, camera);
+        aid = requestAnimationFrame(animate);
+      }
+      animate();
+      return () => { cancelAnimationFrame(aid); renderer.dispose(); };
+    }
+
+    document.getElementById('btnLogout').addEventListener('click', () => {
+      const overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:500;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;';
+      overlay.innerHTML = `
+        <div id="logoutCanvas" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;"></div>
+        <div style="position:relative;z-index:1;text-align:center;background:rgba(20,24,50,0.85);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:40px 36px;width:90%;max-width:360px;transform:scale(0.8);opacity:0;transition:all 0.5s cubic-bezier(0.16,1,0.3,1);" id="logoutBox">
+          <div style="font-size:48px;margin-bottom:12px;">🚪</div>
+          <h3 style="font-size:18px;font-weight:700;margin-bottom:6px;">Yakin ingin keluar?</h3>
+          <p style="font-size:13px;color:rgba(255,255,255,0.4);margin-bottom:24px;">Anda akan kembali ke halaman login</p>
+          <div style="display:flex;gap:12px;">
+            <button id="btnCancelLogout" style="flex:1;padding:12px;border-radius:12px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.7);font-size:14px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;">Batal</button>
+            <button id="btnConfirmLogout" style="flex:1;padding:12px;border-radius:12px;background:linear-gradient(135deg,#ff4757,#ff6b81);border:none;color:#fff;font-size:14px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;">Keluar</button>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+
+      requestAnimationFrame(() => {
+        const box = document.getElementById('logoutBox');
+        if (box) { box.style.transform = 'scale(1)'; box.style.opacity = '1'; }
+      });
+
+      const script = document.createElement('script');
+      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+      let threeLoaded = false;
+      script.onload = () => { threeLoaded = true; };
+      document.head.appendChild(script);
+
+      function showLogoutLoader() {
+        if (overlay._cleanup) overlay._cleanup();
+        overlay.innerHTML = '<div style="position:absolute;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at center,rgba(12,16,40,0.93) 0%,rgba(4,6,20,0.98) 100%);z-index:0;"></div><canvas id="logoutLoaderCanvas" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:1;"></canvas><div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;opacity:0;transition:opacity 0.6s ease;" id="logoutLoaderContent"><div style="position:relative;width:80px;height:80px;margin-bottom:16px;"><img id="logoutLogoImg" src="" style="width:80px;height:80px;border-radius:50%;object-fit:cover;box-shadow:0 0 30px rgba(79,140,255,0.25);display:none;"><div style="position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(79,140,255,0.3);border-top-color:#4f8cff;animation:loaderSpin 1.2s linear infinite;"></div></div><div style="font-size:16px;font-weight:700;color:rgba(255,255,255,0.9);margin-bottom:4px;">Sampai jumpa!</div><div style="font-size:13px;color:rgba(255,255,255,0.4);margin-top:8px;" id="logoutLoaderStatus">Mengalihkan...</div></div>';
+
+        fetch('/api/logo').then(r => r.ok ? r.blob() : null).then(b => {
+          if (b) { const u = URL.createObjectURL(b); const img = document.getElementById('logoutLogoImg'); if (img) { img.src = u; img.style.display = 'block'; } }
+        }).catch(() => {});
+
+        requestAnimationFrame(() => { const c = document.getElementById('logoutLoaderContent'); if (c) c.style.opacity = '1'; });
+
+        if (!threeLoaded) {
+          const check = setInterval(() => {
+            if (window.THREE) { clearInterval(check); const c = createRingLoader('logoutLoaderCanvas'); if (c) overlay._cleanup = c; }
+          }, 50);
+          setTimeout(() => clearInterval(check), 3000);
+        } else {
+          const c = createRingLoader('logoutLoaderCanvas');
+          if (c) overlay._cleanup = c;
+        }
+      }
+
+      overlay.onclick = (e) => { if (e.target === overlay) { if (overlay._cleanup) overlay._cleanup(); overlay.remove(); } };
+      document.getElementById('btnCancelLogout').addEventListener('click', () => { if (overlay._cleanup) overlay._cleanup(); overlay.remove(); });
+      document.getElementById('btnConfirmLogout').addEventListener('click', () => {
+        showLogoutLoader();
+        setTimeout(() => { if (overlay._cleanup) overlay._cleanup(); localStorage.removeItem('token'); window.location.href = '/'; }, 2000);
+      });
+    });
+
+    function authFetch(url) {
+      return fetch(url, { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') } });
+    }
+
+    function showOverlay(html) {
+      const overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:300;display:flex;align-items:center;justify-content:center;';
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+      overlay.innerHTML = html;
+      document.body.appendChild(overlay);
+      const closeBtn = overlay.querySelector('.modal-close');
+      if (closeBtn) closeBtn.onclick = () => overlay.remove();
+    }
+
+    document.getElementById('btnCekShift').addEventListener('click', async () => {
+      try {
+        const now = new Date();
+        const bulan = String(now.getMonth() + 1).padStart(2, '0');
+        const tahun = now.getFullYear();
+        const res = await authFetch(`/api/attendance/schedule?bulan=${bulan}&tahun=${tahun}`);
+        const data = await res.json();
+        const daysInMonth = new Date(tahun, now.getMonth() + 1, 0).getDate();
+        const firstDay = new Date(tahun, now.getMonth(), 1).getDay();
+        const namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][now.getMonth()];
+        const shifts = data.data || [];
+        const shiftMap = {};
+        shifts.forEach(s => { shiftMap[s.hari] = s; });
+
+        let days = '';
+        for (let i = 0; i < firstDay; i++) days += '<div></div>';
+        for (let d = 1; d <= daysInMonth; d++) {
+          const s = shiftMap[d];
+          const today = now.getDate() === d ? ' style="outline:2px solid #4f8cff;outline-offset:-2px;border-radius:8px;"' : '';
+          const hasShift = s ? ' style="background:rgba(72,198,239,0.12);border-radius:8px;"' : '';
+          days += `<div${today}${hasShift}><span style="font-size:11px;display:block;margin-bottom:2px;">${d}</span>${s ? `<span style="font-size:9px;color:#48c6ef;display:block;">${s.shift}</span>` : ''}</div>`;
+        }
+
+        showOverlay(`
+          <div style="background:rgba(20,24,50,0.96);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:24px;width:90%;max-width:500px;max-height:85vh;overflow:auto;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+              <h3 style="font-size:16px;font-weight:600;">Jadwal Shift ${namaBulan} ${tahun}</h3>
+              <span class="modal-close" style="cursor:pointer;color:rgba(255,255,255,0.4);font-size:18px;">&times;</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:11px;color:rgba(255,255,255,0.4);margin-bottom:8px;">
+              <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:13px;min-height:200px;">
+              ${days}
+            </div>
+          </div>`);
+      } catch (_) { showToast('Gagal', 'Tidak dapat memuat jadwal shift', true); }
+    });
+
+    document.getElementById('btnRiwayat').addEventListener('click', async () => {
+      try {
+        const now = new Date();
+        const bulan = String(now.getMonth() + 1).padStart(2, '0');
+        const tahun = now.getFullYear();
+        const res = await authFetch(`/api/attendance/history?bulan=${bulan}&tahun=${tahun}`);
+        const data = await res.json();
+        const namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][parseInt(bulan)-1];
+        const list = data.data || [];
+
+        let rows = '';
+        if (list.length === 0) {
+          rows = '<tr><td colspan="5" style="text-align:center;color:rgba(255,255,255,0.3);padding:20px;">Belum ada riwayat presensi bulan ini</td></tr>';
+        } else {
+          list.forEach(r => {
+            const statusClass = (r.status || '').includes('Tepat') ? 'color:#48c6ef;' : 'color:#ff6b7a;';
+            rows += `<tr>
+              <td style="padding:8px 6px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px;">${r.tanggal || '-'}</td>
+              <td style="padding:8px 6px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px;">${r.shift || '-'}</td>
+              <td style="padding:8px 6px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px;">${r.jam_masuk ? r.jam_masuk.slice(0,5) : '-'}</td>
+              <td style="padding:8px 6px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px;">${r.jam_pulang ? r.jam_pulang.slice(0,5) : '-'}</td>
+              <td style="padding:8px 6px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px;${statusClass}">${r.status || '-'}</td>
+            </tr>`;
+          });
+        }
+
+        showOverlay(`
+          <div style="background:rgba(20,24,50,0.96);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:24px;width:90%;max-width:600px;max-height:85vh;overflow:auto;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+              <h3 style="font-size:16px;font-weight:600;">Riwayat Presensi ${namaBulan} ${tahun}</h3>
+              <span class="modal-close" style="cursor:pointer;color:rgba(255,255,255,0.4);font-size:18px;">&times;</span>
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+              <thead><tr style="color:rgba(255,255,255,0.4);font-size:11px;text-transform:uppercase;letter-spacing:0.5px;">
+                <th style="text-align:left;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,0.08);">Tanggal</th>
+                <th style="text-align:left;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,0.08);">Shift</th>
+                <th style="text-align:left;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,0.08);">Masuk</th>
+                <th style="text-align:left;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,0.08);">Pulang</th>
+                <th style="text-align:left;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,0.08);">Status</th>
+              </tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>`);
+      } catch (_) { showToast('Gagal', 'Tidak dapat memuat riwayat', true); }
+    });
+
+    document.getElementById('btnCuti').addEventListener('click', () => {
+      showOverlay(`
+        <div style="background:rgba(20,24,50,0.96);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:24px;width:90%;max-width:420px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+            <h3 style="font-size:16px;font-weight:600;">Izin / Cuti</h3>
+            <span class="modal-close" style="cursor:pointer;color:rgba(255,255,255,0.4);font-size:18px;">&times;</span>
+          </div>
+          <div class="menu-item" id="btnAjukanCuti" style="margin-bottom:10px;text-align:left;display:flex;align-items:center;gap:14px;padding:16px;">
+            <span style="font-size:24px;">✏️</span>
+            <div><div style="font-weight:600;font-size:14px;">Ajukan Izin/Cuti</div><div style="font-size:11px;color:rgba(255,255,255,0.35);">Buat pengajuan baru</div></div>
+          </div>
+          <div class="menu-item" id="btnRiwayatCuti" style="text-align:left;display:flex;align-items:center;gap:14px;padding:16px;">
+            <span style="font-size:24px;">📋</span>
+            <div><div style="font-weight:600;font-size:14px;">Riwayat Pengajuan</div><div style="font-size:11px;color:rgba(255,255,255,0.35);">Lihat status pengajuan</div></div>
+          </div>
+        </div>`);
+      document.getElementById('btnAjukanCuti').onclick = showFormCuti;
+      document.getElementById('btnRiwayatCuti').onclick = showRiwayatCuti;
+    });
+
+    async function showFormCuti() {
+      const urgensiList = ['Tahunan','Besar','Sakit','Bersalin','Alasan Penting','Keterangan Lainnya'];
+      const opts = urgensiList.map(u => `<option value="${u}" style="color:#000;">${u}</option>`).join('');
+      const today = new Date().toISOString().slice(0, 10);
+      showOverlay(`
+        <div style="background:rgba(20,24,50,0.96);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:24px;width:90%;max-width:420px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <h3 style="font-size:16px;font-weight:600;">Ajukan Izin / Cuti</h3>
+            <span class="modal-close" style="cursor:pointer;color:rgba(255,255,255,0.4);font-size:18px;">&times;</span>
+          </div>
+          <form id="formCuti">
+            <div class="form-group" style="margin-bottom:14px;"><label>Jenis</label><select id="fUrgensi" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:#fff;font-size:14px;font-family:'Inter',sans-serif;outline:none;">${opts}</select></div>
+            <div class="form-group" style="margin-bottom:14px;"><label>Tanggal Mulai</label><input type="date" id="fTglAwal" value="${today}" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:#fff;font-size:14px;font-family:'Inter',sans-serif;outline:none;color-scheme:dark;" required></div>
+            <div class="form-group" style="margin-bottom:14px;"><label>Tanggal Akhir</label><input type="date" id="fTglAkhir" value="${today}" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:#fff;font-size:14px;font-family:'Inter',sans-serif;outline:none;color-scheme:dark;"></div>
+            <div class="form-group" style="margin-bottom:14px;"><label>Keperluan / Alasan</label><textarea id="fKepentingan" rows="3" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:#fff;font-size:14px;font-family:'Inter',sans-serif;outline:none;resize:vertical;" required></textarea></div>
+            <div class="form-group" style="margin-bottom:14px;"><label>Alamat Selama Cuti</label><input type="text" id="fAlamat" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:#fff;font-size:14px;font-family:'Inter',sans-serif;outline:none;"></div>
+            <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;border-radius:10px;border:none;background:linear-gradient(135deg,#4f8cff,#6c63ff);color:#fff;font-size:14px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;margin-top:20px;">Kirim Pengajuan</button>
+          </form>
+          <div id="formCutiMsg" style="font-size:13px;margin-top:12px;display:none;"></div>
+        </div>`);
+      document.getElementById('formCuti').onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = e.target.querySelector('button[type=submit]');
+        btn.disabled = true; btn.textContent = 'Mengirim...';
+        try {
+          const res = await fetch('/api/cuti', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+            body: JSON.stringify({
+              tanggal_awal: document.getElementById('fTglAwal').value,
+              tanggal_akhir: document.getElementById('fTglAkhir').value || document.getElementById('fTglAwal').value,
+              urgensi: document.getElementById('fUrgensi').value,
+              kepentingan: document.getElementById('fKepentingan').value,
+              alamat: document.getElementById('fAlamat').value,
+            }),
+          });
+          const data = await res.json();
+          const msg = document.getElementById('formCutiMsg');
+          if (res.ok) {
+            const formOverlay = document.getElementById('formCuti').closest('div[style*="fixed"]');
+            if (formOverlay) formOverlay.remove();
+
+            const noPengajuan = data.data.no_pengajuan;
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:600;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;';
+            modal.innerHTML = '<div id="successCanvas" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;"></div><div style="position:relative;z-index:1;text-align:center;background:rgba(20,24,50,0.85);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:40px 36px;width:90%;max-width:380px;transform:scale(0.8);opacity:0;transition:all 0.5s cubic-bezier(0.16,1,0.3,1);" id="successBox"><div style="font-size:56px;margin-bottom:12px;">✅</div><h3 style="font-size:18px;font-weight:700;margin-bottom:4px;">Pengajuan Terkirim!</h3><p style="font-size:13px;color:rgba(255,255,255,0.4);margin:8px 0 4px;">No: ' + noPengajuan + '</p><p style="font-size:12px;color:rgba(255,255,255,0.3);margin-bottom:20px;">Status: <span style="color:#ffc107;">Proses Pengajuan</span></p><button id="btnSukses" style="padding:12px 32px;border-radius:12px;background:linear-gradient(135deg,#4f8cff,#6c63ff);border:none;color:#fff;font-size:14px;font-weight:600;font-family:\'Inter\',sans-serif;cursor:pointer;">Kembali ke Dashboard</button></div>';
+            document.body.appendChild(modal);
+            requestAnimationFrame(() => { const b = document.getElementById('successBox'); if (b) { b.style.transform = 'scale(1)'; b.style.opacity = '1'; } });
+
+            const sc = document.createElement('script');
+            sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+            sc.onload = () => {
+              const scene = new THREE.Scene();
+              const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+              const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+              renderer.setSize(window.innerWidth, window.innerHeight);
+              renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+              const canvas = document.getElementById('successCanvas');
+              if (canvas) canvas.appendChild(renderer.domElement);
+              const shapes = [];
+              for (let i = 0; i < 40; i++) {
+                const g = new THREE.SphereGeometry(0.03 + Math.random() * 0.05, 6, 6);
+                const m = new THREE.MeshBasicMaterial({ color: [0x48c6ef, 0x6c63ff, 0x4f8cff, 0x2ecc71][i % 4], transparent: true, opacity: 0.4 + Math.random() * 0.6 });
+                const mesh = new THREE.Mesh(g, m);
+                mesh.position.set((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6 - 2);
+                mesh.userData = { vy: 0.002 + Math.random() * 0.008, vx: (Math.random() - 0.5) * 0.003 };
+                scene.add(mesh);
+                shapes.push(mesh);
+              }
+              camera.position.z = 4;
+              let aid;
+              function anim() {
+                shapes.forEach(s => { s.position.y += s.userData.vy; s.position.x += s.userData.vx; if (s.position.y > 5) s.position.y = -5; if (Math.abs(s.position.x) > 6) s.userData.vx *= -1; });
+                renderer.render(scene, camera);
+                aid = requestAnimationFrame(anim);
+              }
+              anim();
+              modal._cleanup = () => { cancelAnimationFrame(aid); renderer.dispose(); };
+            };
+            document.body.appendChild(sc);
+
+            document.getElementById('btnSukses').onclick = () => { modal._cleanup && modal._cleanup(); modal.remove(); };
+          } else {
+            msg.style.display = 'block'; msg.style.color = '#ff6b7a';
+            msg.textContent = data.message || 'Gagal mengirim';
+            btn.disabled = false; btn.textContent = 'Kirim Pengajuan';
+          }
+        } catch (_) {
+          const msg = document.getElementById('formCutiMsg');
+          msg.style.display = 'block'; msg.style.color = '#ff6b7a';
+          msg.textContent = 'Gagal terhubung ke server';
+          btn.disabled = false; btn.textContent = 'Kirim Pengajuan';
+        }
+      };
+    }
+
+    async function showRiwayatCuti() {
+      try {
+        const res = await authFetch('/api/cuti');
+        const data = await res.json();
+        const list = data.data || [];
+        let rows = '';
+        if (list.length === 0) {
+          rows = '<div style="text-align:center;color:rgba(255,255,255,0.3);padding:20px;">Belum ada pengajuan</div>';
+        } else {
+          rows = list.map(c => {
+            const statusColor = c.status === 'Disetujui' ? '#48c6ef' : c.status === 'Ditolak' ? '#ff6b7a' : '#ffc107';
+            return `<div style="padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                <span style="font-weight:600;">${c.urgensi}</span>
+                <span style="color:${statusColor};">${c.status}</span>
+              </div>
+              <div style="color:rgba(255,255,255,0.4);font-size:12px;">
+                ${(c.tanggal_awal || '').slice(0,10)} - ${(c.tanggal_akhir || '').slice(0,10)} (${c.jumlah} hari)
+              </div>
+              <div style="color:rgba(255,255,255,0.3);font-size:11px;margin-top:2px;">${c.kepentingan}</div>
+            </div>`;
+          }).join('');
+        }
+        showOverlay(`
+          <div style="background:rgba(20,24,50,0.96);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:24px;width:90%;max-width:500px;max-height:80vh;overflow:auto;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+              <h3 style="font-size:16px;font-weight:600;">Riwayat Pengajuan</h3>
+              <span class="modal-close" style="cursor:pointer;color:rgba(255,255,255,0.4);font-size:18px;">&times;</span>
+            </div>
+            ${rows}
+          </div>`);
+      } catch (_) { showToast('Gagal', 'Tidak dapat memuat riwayat cuti', true); }
+    }
+
+    init();
+
+    // Modal Ganti Foto
+    document.getElementById('btnGantiFoto').addEventListener('click', () => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/png,image/jpeg,image/jpg';
+      input.onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const fd = new FormData();
+        fd.append('photo', file);
+        try {
+          const res = await fetch('/api/auth/photo', {
+            method: 'PUT',
+            headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+            body: fd,
+          });
+          const data = await res.json();
+          if (res.ok) { showToast('Berhasil', 'Foto profil diperbarui'); loadFoto(); }
+          else showToast('Gagal', data.message || 'Terjadi kesalahan', true);
+        } catch (_) { showToast('Gagal', 'Tidak dapat terhubung ke server', true); }
+      };
+      input.click();
+    });
+
+    // Modal Ganti Password
+    const pwOverlay = document.createElement('div');
+    pwOverlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:200;display:flex;align-items:center;justify-content:center;display:none;';
+    pwOverlay.onclick = (e) => { if (e.target === pwOverlay) pwOverlay.style.display = 'none'; };
+    pwOverlay.innerHTML = `
+      <div style="background:rgba(20,24,50,0.95);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:32px;width:90%;max-width:380px;">
+        <h3 style="font-size:18px;font-weight:600;margin-bottom:20px;">Ganti Password</h3>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:12px;color:rgba(255,255,255,0.5);display:block;margin-bottom:5px;">Password Lama</label>
+          <input type="password" id="pwLama" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:#fff;font-size:14px;font-family:'Inter',sans-serif;outline:none;">
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:12px;color:rgba(255,255,255,0.5);display:block;margin-bottom:5px;">Password Baru</label>
+          <input type="password" id="pwBaru" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:#fff;font-size:14px;font-family:'Inter',sans-serif;outline:none;">
+        </div>
+        <div style="display:flex;gap:10px;margin-top:20px;">
+          <button onclick="pwOverlay.style.display='none'" style="flex:1;padding:10px;border-radius:10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.7);font-size:14px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;">Batal</button>
+          <button id="btnSimpanPassword" style="flex:1;padding:10px;border-radius:10px;background:linear-gradient(135deg,#4f8cff,#6c63ff);border:none;color:#fff;font-size:14px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;">Simpan</button>
+        </div>
+        <div id="pwError" style="font-size:13px;color:#ff6b7a;margin-top:12px;display:none;"></div>
+      </div>
+    `;
+    document.body.appendChild(pwOverlay);
+
+    document.getElementById('btnGantiPassword').addEventListener('click', () => {
+      document.getElementById('pwLama').value = '';
+      document.getElementById('pwBaru').value = '';
+      document.getElementById('pwError').style.display = 'none';
+      pwOverlay.style.display = 'flex';
+    });
+
+    document.getElementById('btnSimpanPassword').addEventListener('click', async () => {
+      const lama = document.getElementById('pwLama').value;
+      const baru = document.getElementById('pwBaru').value;
+      const err = document.getElementById('pwError');
+      if (!lama || !baru) { err.textContent = 'Semua field harus diisi'; err.style.display = 'block'; return; }
+      if (!baru) { err.textContent = 'Password baru harus diisi'; err.style.display = 'block'; return; }
+      try {
+        const res = await fetch('/api/auth/password', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+          body: JSON.stringify({ password_lama: lama, password_baru: baru }),
+        });
+        const data = await res.json();
+        if (res.ok) { pwOverlay.style.display = 'none'; showToast('Berhasil', 'Password berhasil diubah'); }
+        else { err.textContent = data.message || 'Gagal'; err.style.display = 'block'; }
+      } catch (_) { err.textContent = 'Gagal terhubung ke server'; err.style.display = 'block'; }
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+    }
+  </script>
+</body>
+</html>

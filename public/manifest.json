@@ -1,0 +1,28 @@
+{
+  "name": "e-Absensi RS",
+  "short_name": "Absensi RS",
+  "description": "Aplikasi e-Absensi Karyawan Rumah Sakit berbasis web dengan dukungan kamera dan lokasi",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0d1f",
+  "theme_color": "#1a237e",
+  "icons": [
+    {
+      "src": "/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "categories": ["productivity", "health", "business"],
+  "lang": "id-ID",
+  "dir": "ltr"
+}

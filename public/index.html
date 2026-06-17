@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a237e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Absensi RS">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+  <title>Loading...</title>
+  <link id="favicon" rel="icon" type="image/png" href="data:,">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      background: #0a0e27;
+      color: #fff;
+    }
+
+    #canvas-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(ellipse at center, transparent 0%, rgba(10,14,39,0.6) 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .login-container {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .login-card {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      padding: 48px 40px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+      transition: transform 0.3s ease;
+    }
+
+    .login-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .logo {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 36px;
+    }
+
+    .logo-icon {
+      width: 110px;
+      height: 110px;
+      background: linear-gradient(135deg, #4f8cff, #6c63ff);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 32px rgba(79, 140, 255, 0.35);
+    }
+
+    .logo-icon svg {
+      width: 56px;
+      height: 56px;
+      fill: #fff;
+    }
+
+    .logo-img {
+      width: 110px;
+      height: 110px;
+      border-radius: 24px;
+      object-fit: cover;
+      margin-bottom: 12px;
+      background: rgba(255,255,255,0.08);
+      box-shadow: 0 8px 32px rgba(79, 140, 255, 0.35);
+    }
+
+    .logo-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.35);
+      margin-bottom: 8px;
+    }
+
+    .logo h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      background: linear-gradient(135deg, #fff, #a8b8ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-align: center;
+    }
+
+    .logo p {
+      font-size: 13px;
+      color: rgba(255,255,255,0.5);
+      margin-top: 4px;
+      font-weight: 300;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 6px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      color: #fff;
+      font-size: 15px;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.25s ease;
+      outline: none;
+    }
+
+    .form-group input:focus {
+      border-color: #4f8cff;
+      background: rgba(79, 140, 255, 0.08);
+      box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.15);
+    }
+
+    .form-group input::placeholder {
+      color: rgba(255,255,255,0.25);
+    }
+
+    .login-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #4f8cff, #6c63ff);
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      margin-top: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .login-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 30px rgba(79, 140, 255, 0.4);
+    }
+
+    .login-btn:active {
+      transform: translateY(0);
+    }
+
+    .login-btn.loading {
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
+    .login-btn .spinner {
+      display: none;
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      margin: 0 auto;
+    }
+
+    .login-btn.loading .spinner {
+      display: block;
+    }
+
+    .login-btn.loading .btn-text {
+      display: none;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes loaderSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .error-msg {
+      display: none;
+      background: rgba(255, 71, 87, 0.12);
+      border: 1px solid rgba(255, 71, 87, 0.3);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #ff6b7a;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .error-msg.show {
+      display: block;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 24px 0 20px;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(255,255,255,0.08);
+    }
+
+    .divider span {
+      font-size: 12px;
+      color: rgba(255,255,255,0.3);
+      font-weight: 300;
+    }
+
+    .barcode-btn {
+      width: 100%;
+      padding: 14px;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      color: rgba(255,255,255,0.7);
+      font-size: 14px;
+      font-weight: 500;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .barcode-btn:hover {
+      background: rgba(255,255,255,0.05);
+      border-color: rgba(255,255,255,0.25);
+      color: #fff;
+    }
+
+    .barcode-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    .footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 12px;
+      color: rgba(255,255,255,0.2);
+      font-weight: 300;
+    }
+
+    .barcode-input-group {
+      display: none;
+    }
+
+    .barcode-input-group.show {
+      display: block;
+    }
+
+    .toggle-link {
+      color: rgba(255,255,255,0.4);
+      font-size: 13px;
+      cursor: pointer;
+      text-align: center;
+      margin-top: 16px;
+      transition: color 0.2s;
+    }
+
+    .toggle-link:hover {
+      color: rgba(255,255,255,0.7);
+    }
+
+    @media (max-width: 480px) {
+      .login-card {
+        padding: 32px 24px;
+        border-radius: 18px;
+      }
+      .logo h1 { font-size: 19px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div class="overlay"></div>
+
+  <div class="login-container">
+    <div class="login-card">
+      <div class="logo">
+        <img id="logoImg" class="logo-img" alt="Logo RS" style="display:none;">
+        <div id="logoPlaceholder" class="logo-icon">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/>
+          </svg>
+        </div>
+        <div class="logo-label">PRESENSI</div>
+        <h1 id="rsName">Memuat...</h1>
+        <p id="rsAlamat">Memuat...</p>
+      </div>
+
+      <div id="errorMsg" class="error-msg"></div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="nik">Username</label>
+          <input type="text" id="nik" placeholder="Masukkan Username" autocomplete="username" required>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Masukkan password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" id="loginBtn" class="login-btn">
+          <span class="btn-text">Masuk</span>
+          <div class="spinner"></div>
+        </button>
+      </form>
+
+      <div class="divider"><span>atau</span></div>
+
+      <button id="barcodeBtn" class="barcode-btn">
+        <svg viewBox="0 0 24 24"><path d="M2 6h2v12H2V6zm3 0h1v12H5V6zm3 0h1v12H8V6zm3 0h1v12h-1V6zm3 0h1v12h-1V6zm3 0h1v12h-1V6zm3 0h2v12h-2V6zM2 2h4v2H2V2zm16 0h4v2h-4V2zM2 20h4v2H2v-2zm16 0h4v2h-4v-2z"/></svg>
+        Scan Barcode
+      </button>
+
+      <form id="barcodeForm" style="display:none;">
+        <div class="form-group" style="margin-top: 16px;">
+          <label for="barcode">Kode Barcode</label>
+          <input type="text" id="barcode" placeholder="Masukkan kode barcode" autocomplete="off">
+        </div>
+        <button type="submit" id="barcodeLoginBtn" class="login-btn">
+          <span class="btn-text">Login Barcode</span>
+          <div class="spinner"></div>
+        </button>
+      </form>
+
+      <div id="toggleBarcode" class="toggle-link">Login dengan NIK & Password</div>
+
+      <div class="footer">&copy; 2026 Sistem Informasi RS</div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.2, 1000);
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    container.appendChild(renderer.domElement);
+
+    const clock = new THREE.Clock();
+
+    // --- Nebula Particles ---
+    const pCount = 3000;
+    const pPos = new Float32Array(pCount * 3);
+    const pColors = new Float32Array(pCount * 3);
+    const pSizes = new Float32Array(pCount);
+    for (let i = 0; i < pCount; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const r = 2 + Math.random() * 8;
+      pPos[i*3] = r * Math.sin(phi) * Math.cos(theta);
+      pPos[i*3+1] = r * Math.sin(phi) * Math.sin(theta) * 0.6;
+      pPos[i*3+2] = r * Math.cos(phi);
+      const hue = 0.55 + Math.random() * 0.2 + (i % 3) * 0.05;
+      const c = new THREE.Color().setHSL(hue, 0.7, 0.4 + Math.random() * 0.3);
+      pColors[i*3] = c.r; pColors[i*3+1] = c.g; pColors[i*3+2] = c.b;
+      pSizes[i] = Math.random() * 2 + 0.5;
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    pGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
+    pGeo.setAttribute('size', new THREE.BufferAttribute(pSizes, 1));
+    const pMat = new THREE.PointsMaterial({ size: 0.06, vertexColors: true, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true });
+    const particles = new THREE.Points(pGeo, pMat);
+    scene.add(particles);
+
+    // --- Connection Lines (constellation) ---
+    const linkDist = 0.8;
+    const linePairs = [];
+    for (let i = 0; i < Math.min(pCount, 500); i++) {
+      for (let j = i + 1; j < Math.min(pCount, 500); j++) {
+        const dx = pPos[i*3] - pPos[j*3], dy = pPos[i*3+1] - pPos[j*3+1], dz = pPos[i*3+2] - pPos[j*3+2];
+        if (dx*dx+dy*dy+dz*dz < linkDist*linkDist) linePairs.push(i, j);
+      }
+    }
+    const lGeo = new THREE.BufferGeometry();
+    const lPos = new Float32Array(linePairs.length * 6);
+    for (let k = 0; k < linePairs.length; k++) {
+      const idx = linePairs[k];
+      lPos[k*6] = pPos[idx*3]; lPos[k*6+1] = pPos[idx*3+1]; lPos[k*6+2] = pPos[idx*3+2];
+      lPos[k*6+3] = pPos[(idx+1)*3]; lPos[k*6+4] = pPos[(idx+1)*3+1]; lPos[k*6+5] = pPos[(idx+1)*3+2];
+    }
+    lGeo.setAttribute('position', new THREE.BufferAttribute(lPos, 3));
+    const lMat = new THREE.LineBasicMaterial({ color: 0x4f8cff, transparent: true, opacity: 0.06 });
+    const lines = new THREE.LineSegments(lGeo, lMat);
+    scene.add(lines);
+
+    // --- Main Floating Shapes ---
+    const shapes = [];
+    const shapeConfigs = [
+      { type: 'torusKnot', radius: 0.7, tube: 0.25, color: 0x4f8cff, emissive: 0x1a3a7a, px: 3.2, py: 1.2, pz: -4, wire: true },
+      { type: 'icosa', radius: 0.5, color: 0x6c63ff, emissive: 0x2a2366, px: -3.5, py: -1.5, pz: -3.5, wire: true },
+      { type: 'octa', radius: 0.45, color: 0x48c6ef, emissive: 0x1a5a7a, px: 0, py: 2.5, pz: -2.5, wire: false },
+      { type: 'dodeca', radius: 0.55, color: 0x2ecc71, emissive: 0x1a5a3a, px: -2.8, py: 2, pz: -5, wire: true },
+      { type: 'torus', radius: 0.6, tube: 0.04, color: 0xff6b7a, emissive: 0x5a1a2a, px: 3, py: -2, pz: -3, wire: false },
+    ];
+
+    shapeConfigs.forEach(cfg => {
+      let geo;
+      if (cfg.type === 'torusKnot') geo = new THREE.TorusKnotGeometry(cfg.radius, cfg.tube, 80, 12);
+      else if (cfg.type === 'icosa') geo = new THREE.IcosahedronGeometry(cfg.radius, 1);
+      else if (cfg.type === 'octa') geo = new THREE.OctahedronGeometry(cfg.radius);
+      else if (cfg.type === 'dodeca') geo = new THREE.DodecahedronGeometry(cfg.radius);
+      else if (cfg.type === 'torus') geo = new THREE.TorusGeometry(cfg.radius, cfg.tube, 16, 50);
+      const mat = new THREE.MeshPhongMaterial({
+        color: cfg.color, emissive: cfg.emissive, emissiveIntensity: 0.2,
+        transparent: true, opacity: cfg.wire ? 0.3 : 0.15,
+        wireframe: cfg.wire,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(cfg.px, cfg.py, cfg.pz);
+      mesh.userData = { rotSpeed: 0.15 + Math.random() * 0.1, floatAmp: 0.4 + Math.random() * 0.3, floatSpeed: 0.08 + Math.random() * 0.04, phase: Math.random() * Math.PI * 2 };
+      scene.add(mesh);
+      shapes.push(mesh);
+    });
+
+    // --- Gradient Orb (glowing sphere) ---
+    const orbGeo = new THREE.SphereGeometry(0.3, 16, 16);
+    const orbMat = new THREE.MeshBasicMaterial({ color: 0x4f8cff, transparent: true, opacity: 0.12 });
+    const orb = new THREE.Mesh(orbGeo, orbMat);
+    orb.position.set(-1, 0, -6);
+    scene.add(orb);
+
+    // --- Lights ---
+    const ambientLight = new THREE.AmbientLight(0x202040, 0.4);
+    scene.add(ambientLight);
+    const light1 = new THREE.DirectionalLight(0x4f8cff, 0.6);
+    light1.position.set(2, 3, 4);
+    scene.add(light1);
+    const light2 = new THREE.DirectionalLight(0x6c63ff, 0.4);
+    light2.position.set(-3, -1, 2);
+    scene.add(light2);
+    const light3 = new THREE.PointLight(0x48c6ef, 0.3, 10);
+    light3.position.set(0, 0, -5);
+    scene.add(light3);
+
+    camera.position.z = 5;
+
+    // --- Mouse / Touch interaction ---
+    let mouseX = 0, mouseY = 0, targetRotX = 0, targetRotY = 0;
+    const onMove = (cx, cy) => {
+      mouseX = (cx / window.innerWidth - 0.5) * 0.6;
+      mouseY = (cy / window.innerHeight - 0.5) * 0.4;
+    };
+    document.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+    document.addEventListener('touchmove', e => { const t = e.touches[0]; onMove(t.clientX, t.clientY); }, { passive: true });
+
+    function animate() {
+      const t = clock.getElapsedTime();
+
+      particles.rotation.y = t * 0.015;
+      particles.rotation.x = Math.sin(t * 0.008) * 0.03;
+      lines.rotation.y = t * 0.015;
+      lines.rotation.x = Math.sin(t * 0.008) * 0.03;
+
+      shapes.forEach((m, i) => {
+        m.rotation.x = t * m.userData.rotSpeed * (0.7 + i * 0.05);
+        m.rotation.y = t * m.userData.rotSpeed * 1.2 * (1 + i * 0.03);
+        const amp = m.userData.floatAmp;
+        const spd = m.userData.floatSpeed;
+        const ph = m.userData.phase;
+        if (m.userData.baseY === undefined) m.userData.baseY = m.position.y;
+        const targetY = m.userData.baseY + Math.sin(t * spd + ph) * amp;
+        m.position.y += (targetY - m.position.y) * 0.02;
+        m.scale.setScalar(1 + Math.sin(t * spd * 0.7 + ph) * 0.06);
+      });
+
+      orb.position.x = -1 + Math.sin(t * 0.06) * 1.5;
+      orb.position.y = Math.cos(t * 0.08) * 1.2;
+      orb.scale.setScalar(1 + Math.sin(t * 0.1) * 0.15);
+
+      targetRotX += (mouseX - targetRotX) * 0.015;
+      targetRotY += (mouseY - targetRotY) * 0.015;
+      camera.position.x = Math.sin(targetRotX) * 5.5;
+      camera.position.y = -targetRotY * 2;
+      camera.position.z = Math.cos(targetRotX) * 5.5;
+      camera.lookAt(scene.position);
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    let useBarcodeMode = false;
+
+    async function initInstansi() {
+      try {
+        const res = await fetch('/api/instansi');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.data) {
+          document.title = data.data.nama_instansi + ' - Login';
+          document.getElementById('rsName').textContent = data.data.nama_instansi;
+          const alamat = [data.data.alamat_instansi, data.data.kabupaten, data.data.propinsi].filter(Boolean).join(', ');
+          document.getElementById('rsAlamat').textContent = alamat;
+        }
+      } catch (_) {}
+      try {
+        const res = await fetch('/api/logo');
+        if (res.ok) {
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          document.getElementById('favicon').href = url;
+          const img = document.getElementById('logoImg');
+          img.src = url;
+          img.style.display = 'block';
+          document.getElementById('logoPlaceholder').style.display = 'none';
+        }
+      } catch (_) {}
+    }
+
+    initInstansi();
+
+    function showError(msg) {
+      const el = document.getElementById('errorMsg');
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+
+    function hideError() {
+      document.getElementById('errorMsg').classList.remove('show');
+    }
+
+    let loginLoaderActive = false;
+
+    function createRingLoader(canvasId, logoUrl, rsName, statusElId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return null;
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      const rings = [];
+      const ringCount = 6;
+      for (let i = 0; i < ringCount; i++) {
+        const radius = 1 + i * 0.4;
+        const tube = 0.02 + (ringCount - i) * 0.005;
+        const geo = new THREE.TorusGeometry(radius, tube, 32, 60);
+        const hue = 0.55 + i * 0.04;
+        const col = new THREE.Color().setHSL(hue, 0.8, 0.5);
+        const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.15 + (ringCount - i) * 0.05, wireframe: i % 2 === 0 });
+        const mesh = new THREE.Mesh(geo, mat);
+        const angle = (i / ringCount) * Math.PI * 2;
+        mesh.rotation.x = Math.PI / 2 + Math.sin(angle) * 0.4;
+        mesh.rotation.y = angle;
+        mesh.userData = { spinX: 0.003 + i * 0.002, spinY: 0.005 + i * 0.001, spinZ: 0.001 * (i % 2 === 0 ? 1 : -1) };
+        scene.add(mesh);
+        rings.push(mesh);
+      }
+
+      const dotRingGeo = new THREE.BufferGeometry();
+      const dotCount = 120;
+      const dotPos = new Float32Array(dotCount * 3);
+      for (let i = 0; i < dotCount; i++) {
+        const angle = (i / dotCount) * Math.PI * 2;
+        const r = 2.8;
+        dotPos[i*3] = Math.cos(angle) * r;
+        dotPos[i*3+1] = Math.sin(angle) * r;
+        dotPos[i*3+2] = 0;
+      }
+      dotRingGeo.setAttribute('position', new THREE.BufferAttribute(dotPos, 3));
+      const dotRingMat = new THREE.PointsMaterial({ size: 0.04, color: 0x4f8cff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending });
+      const dotRing = new THREE.Points(dotRingGeo, dotRingMat);
+      scene.add(dotRing);
+
+      const innerDotsGeo = new THREE.BufferGeometry();
+      const innerCount = 60;
+      const innerPos = new Float32Array(innerCount * 3);
+      for (let i = 0; i < innerCount; i++) {
+        const angle = (i / innerCount) * Math.PI * 2;
+        const r = 1.2;
+        innerPos[i*3] = Math.cos(angle) * r;
+        innerPos[i*3+1] = Math.sin(angle) * r;
+        innerPos[i*3+2] = 0.1;
+      }
+      innerDotsGeo.setAttribute('position', new THREE.BufferAttribute(innerPos, 3));
+      const innerDotsMat = new THREE.PointsMaterial({ size: 0.03, color: 0x6c63ff, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending });
+      const innerDots = new THREE.Points(innerDotsGeo, innerDotsMat);
+      scene.add(innerDots);
+
+      const particleCount = 400;
+      const pGeo = new THREE.BufferGeometry();
+      const pPos = new Float32Array(particleCount * 3);
+      for (let i = 0; i < particleCount; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const r = 0.5 + Math.random() * 3;
+        pPos[i*3] = r * Math.sin(phi) * Math.cos(theta);
+        pPos[i*3+1] = r * Math.cos(phi) * 0.4;
+        pPos[i*3+2] = r * Math.sin(phi) * Math.sin(theta);
+      }
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      const pMat = new THREE.PointsMaterial({ size: 0.015, color: 0x48c6ef, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending });
+      const particles = new THREE.Points(pGeo, pMat);
+      scene.add(particles);
+
+      const progressRingGeo = new THREE.TorusGeometry(1.8, 0.025, 16, 80, Math.PI * 0.33);
+      const progressRingMat = new THREE.MeshBasicMaterial({ color: 0x4f8cff, transparent: true, opacity: 0.6 });
+      const progressRing = new THREE.Mesh(progressRingGeo, progressRingMat);
+      progressRing.rotation.x = Math.PI / 2;
+      scene.add(progressRing);
+
+      camera.position.z = 4;
+      let animFrame;
+      function animate() {
+        const t = performance.now() * 0.001;
+        rings.forEach((ring, i) => {
+          ring.rotation.x += ring.userData.spinX;
+          ring.rotation.y += ring.userData.spinY;
+          ring.rotation.z += ring.userData.spinZ;
+          ring.scale.setScalar(1 + Math.sin(t * 0.3 + i) * 0.03);
+        });
+        dotRing.rotation.z = t * 0.15;
+        dotRing.rotation.x = Math.sin(t * 0.05) * 0.1;
+        innerDots.rotation.z = -t * 0.2;
+        innerDots.rotation.y = Math.sin(t * 0.04) * 0.08;
+        particles.rotation.y = t * 0.005;
+        progressRing.rotation.z = t * 0.2;
+        progressRing.scale.setScalar(1 + Math.sin(t * 0.4) * 0.02);
+        renderer.render(scene, camera);
+        animFrame = requestAnimationFrame(animate);
+      }
+      animate();
+      return () => { cancelAnimationFrame(animFrame); renderer.dispose(); };
+    }
+
+    function showLoginLoader() {
+      if (loginLoaderActive) return;
+      loginLoaderActive = true;
+      const logoUrl = document.getElementById('logoImg').src;
+      const rsName = document.getElementById('rsName').textContent;
+
+      const overlay = document.createElement('div');
+      overlay.id = 'loginLoader';
+      overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:400;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:opacity 0.6s ease;';
+      overlay.innerHTML = '<div style="position:absolute;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at center,rgba(12,16,40,0.93) 0%,rgba(4,6,20,0.98) 100%);z-index:0;"></div><canvas id="loaderCanvas" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:1;"></canvas><div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;transform:translateY(20px);transition:transform 0.8s cubic-bezier(0.16,1,0.3,1);" id="loaderContent"><div style="position:relative;width:80px;height:80px;margin-bottom:16px;"><img src="'+logoUrl+'" style="width:80px;height:80px;border-radius:50%;object-fit:cover;box-shadow:0 0 30px rgba(79,140,255,0.25);"><div style="position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(79,140,255,0.3);border-top-color:#4f8cff;animation:loaderSpin 1.2s linear infinite;"></div></div><div style="font-size:15px;font-weight:700;color:rgba(255,255,255,0.9);margin-bottom:4px;">'+rsName+'</div><div style="font-size:13px;color:rgba(255,255,255,0.4);margin-top:8px;" id="loaderStatus">Memverifikasi</div></div>';
+      document.body.appendChild(overlay);
+      requestAnimationFrame(() => { overlay.style.opacity = '1'; const c = document.getElementById('loaderContent'); if (c) c.style.transform = 'translateY(0)'; });
+
+      const cleanup = createRingLoader('loaderCanvas', logoUrl, rsName, 'loaderStatus');
+      overlay._cleanup = cleanup || (() => {});
+    }
+
+    function hideLoginLoader(success) {
+      const overlay = document.getElementById('loginLoader');
+      if (!overlay) return;
+      if (success) {
+        document.getElementById('loaderStatus').textContent = 'Berhasil';
+        overlay.style.opacity = '0';
+        setTimeout(() => { overlay._cleanup && overlay._cleanup(); overlay.remove(); loginLoaderActive = false; }, 600);
+      } else {
+        overlay._cleanup && overlay._cleanup();
+        overlay.remove();
+        loginLoaderActive = false;
+      }
+    }
+
+    async function handleLogin(apiPath, body) {
+      hideError();
+      showLoginLoader();
+      try {
+        const res = await fetch(apiPath, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) { hideLoginLoader(false); showError(data.message || 'Login gagal'); return; }
+        localStorage.setItem('token', data.token);
+        document.getElementById('loaderStatus').textContent = 'Berhasil, mengalihkan...';
+        setTimeout(() => { hideLoginLoader(true); window.location.href = '/dashboard'; }, 800);
+      } catch (err) { hideLoginLoader(false); showError('Gagal terhubung ke server'); }
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nik = document.getElementById('nik').value.trim();
+      const password = document.getElementById('password').value;
+      if (!nik || !password) { showError('NIK dan password harus diisi'); return; }
+      handleLogin('/api/auth/login', { nik, password });
+    });
+
+    document.getElementById('barcodeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const barcode = document.getElementById('barcode').value.trim();
+      if (!barcode) { showError('Kode barcode harus diisi'); return; }
+      handleLogin('/api/auth/login-barcode', { barcode });
+    });
+
+    function toggleMode() {
+      useBarcodeMode = !useBarcodeMode;
+      document.getElementById('loginForm').style.display = useBarcodeMode ? 'none' : 'block';
+      document.getElementById('barcodeForm').style.display = useBarcodeMode ? 'block' : 'none';
+      document.getElementById('barcodeBtn').style.display = useBarcodeMode ? 'none' : 'flex';
+      document.getElementById('toggleBarcode').textContent = useBarcodeMode ? 'Login dengan NIK & Password' : 'Scan Barcode';
+    }
+
+    document.getElementById('barcodeBtn').addEventListener('click', toggleMode);
+    document.getElementById('toggleBarcode').addEventListener('click', toggleMode);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+    }
+  </script>
+</body>
+</html>
